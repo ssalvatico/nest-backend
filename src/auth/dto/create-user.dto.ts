@@ -4,7 +4,6 @@ export class CreateUserDto {
     
     @IsEmail()
     email:string;
-    
 
     @IsString()
     name:string;

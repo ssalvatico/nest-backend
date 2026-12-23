@@ -1,13 +1,12 @@
 import { BadRequestException, Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
-import { CreateUserDto } from './dto/create-user.dto.js';
-import { UpdateUserDto } from './dto/update-user.dto.js';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from './entities/user.entity.js';
 import { Model } from 'mongoose';
 import * as bcryptjs from "bcryptjs";
-import { LoginUserDto } from './dto/login-user.dto.js';
 import { JwtService } from '@nestjs/jwt';
 import { JWTPayload } from './interfaces/jwt-payload.js';
+import { LoginResponse } from './interfaces/login-response.js';
+import { CreateUserDto, LoginUserDto, RegisterUserDto, UpdateUserDto } from './dto/index.js'
 
 @Injectable()
 export class AuthService {
@@ -51,8 +50,14 @@ export class AuthService {
     }    
   }
 
-  findAll() {
-    return `This action returns all auth`;
+  findAll(): Promise<User[]> {
+    return this.userModel.find();
+  }
+
+  async findUserById( id:string ){
+    const user = await this.userModel.findById(id);
+    const { password, ...userData } = user!.toJSON(); //TODO Buscar una manera para no usar el "!"
+    return userData;
   }
 
   findOne(id: number) {
@@ -67,7 +72,17 @@ export class AuthService {
     return `This action removes a #${id} auth`;
   }
 
-  async login( loginUserDto:LoginUserDto ){
+  async register( registerUserDto: RegisterUserDto ): Promise<LoginResponse>{
+    // Acepta el registerDto porque tiene la misma pinta que el createDto
+    const user = await this.create( registerUserDto );
+
+    return {
+      user: user,
+      token: this.getJWTToken({ id: user._id })
+    };
+  }
+
+  async login( loginUserDto:LoginUserDto ): Promise<LoginResponse>{
 
     const { email, password } = loginUserDto;
     const user = await this.userModel.findOne({ email });
@@ -81,15 +96,10 @@ export class AuthService {
       user: userData,
       token: this.getJWTToken({ id: user.id }),
     };
-    
-    /**
-     * User {_id, name, email, roles, }
-     * token => XXXXXXXXXXXXXXXXXXXXX
-     */
   }
 
   getJWTToken(payload: JWTPayload) {
-    const token = this.jwtService.signAsync(payload);
+    const token = this.jwtService.sign(payload);
     return token;
   }
 

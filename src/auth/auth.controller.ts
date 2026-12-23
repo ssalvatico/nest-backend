@@ -1,15 +1,17 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
-import { CreateUserDto } from './dto/create-user.dto.js';
-import { UpdateUserDto } from './dto/update-user.dto.js';
-import { LoginUserDto } from './dto/login-user.dto.js';
+import { CreateUserDto, UpdateUserDto, LoginUserDto, RegisterUserDto } from './dto/index.js'
+import { AuthGuard } from './guards/auth.guard.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
   
+  @UseGuards( AuthGuard )
   @Get()
-  findAll() {
+  findAll( @Request() req: Request ) {
+    const user = (req as any)['user']; //TODO Buscar otra manera para no usar un casteo
+    return user;
     return this.authService.findAll();
   }
   
@@ -23,6 +25,14 @@ export class AuthController {
     console.log(createUserDto);
     return this.authService.create(createUserDto);
   }
+
+  @Post('/register')
+    register(
+      @Body()
+      registerUserDto:RegisterUserDto
+    ){
+      return this.authService.register( registerUserDto );
+    }
 
   @Post('/login')
   login(
